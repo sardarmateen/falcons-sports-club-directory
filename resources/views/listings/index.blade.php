@@ -1,97 +1,88 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Falcons Sports Club Directory</title>
-    <style>
-        :root {
-            --bg: #f4f6fb;
-            --card: #ffffff;
-            --text: #1b2333;
-            --muted: #5d6880;
-            --brand: #1f4fd8;
-            --border: #e2e7f1;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-        }
-        header {
-            background: var(--brand);
-            color: #fff;
-            padding: 28px 16px;
-        }
-        .wrap { max-width: 900px; margin: 0 auto; padding: 0 16px; }
-        header h1 { margin: 0 0 4px; font-size: 1.6rem; }
-        header p { margin: 0; opacity: .9; }
-        main { padding: 24px 0 48px; }
-        .notice {
-            background: #fff8e1;
-            border: 1px solid #f0dfa0;
-            border-radius: 8px;
-            padding: 10px 14px;
-            font-size: .9rem;
-            margin-bottom: 20px;
-        }
-        .grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
-        @media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
-        .card {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 16px;
-        }
-        .card h2 { margin: 0 0 6px; font-size: 1.05rem; }
-        .badge {
-            display: inline-block;
-            background: #e8eefc;
-            color: var(--brand);
-            font-size: .75rem;
-            font-weight: 600;
-            padding: 2px 10px;
-            border-radius: 999px;
-            margin-bottom: 8px;
-        }
-        .card p { margin: 0; color: var(--muted); font-size: .92rem; }
-        .loc { margin-top: 8px; font-size: .8rem; color: var(--muted); }
-        .empty { text-align: center; color: var(--muted); padding: 40px 0; }
-        footer { text-align: center; color: var(--muted); font-size: .8rem; padding-bottom: 24px; }
-    </style>
-</head>
-<body>
-    <header>
-        <div class="wrap">
-            <h1>Falcons Sports Club Directory</h1>
-            <p>Teams, coaches and facilities at a glance.</p>
+@extends('layouts.app')
+
+@section('content')
+    <form method="GET" action="{{ route('listings.index') }}" class="filters">
+        <div>
+            <label for="q">Search by name</label>
+            <input type="text" id="q" name="q" value="{{ $q }}" placeholder="e.g. Cricket">
         </div>
-    </header>
-
-    <main class="wrap">
-        <div class="notice">All listings shown here are generated sample data, not real people or places.</div>
-
-        @if ($listings->isEmpty())
-            <p class="empty">No listings yet. Run <code>php artisan db:seed</code>.</p>
-        @else
-            <div class="grid">
-                @foreach ($listings as $listing)
-                    <article class="card">
-                        <span class="badge">{{ $listing->category->name }}</span>
-                        <h2>{{ $listing->name }}</h2>
-                        <p>{{ $listing->short_description }}</p>
-                        @if ($listing->location)
-                            <div class="loc">{{ $listing->location }}</div>
-                        @endif
-                    </article>
+        <div>
+            <label for="category">Category</label>
+            <select id="category" name="category">
+                <option value="">All categories</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->id }}" @selected((string) $selectedCategory === (string) $category->id)>
+                        {{ $category->name }}
+                    </option>
                 @endforeach
-            </div>
-        @endif
-    </main>
+            </select>
+        </div>
+        <div>
+            <label for="sort">Sort by</label>
+            <select id="sort" name="sort">
+                <option value="name" @selected($sort === 'name')>Name (A to Z)</option>
+                <option value="rating_desc" @selected($sort === 'rating_desc')>Rating (high to low)</option>
+                <option value="rating_asc" @selected($sort === 'rating_asc')>Rating (low to high)</option>
+            </select>
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn">Apply</button>
+            <a href="{{ route('listings.index') }}" class="btn secondary">Reset</a>
+        </div>
+    </form>
 
-    <footer>{{ $listings->count() }} listings &middot; Sample data</footer>
-</body>
-</html>
+    @if ($errors->any())
+        <div class="notice">Please check the search and filter values and try again.</div>
+    @endif
+
+    <p class="results">
+        {{ $listings->total() }} {{ \Illuminate\Support\Str::plural('result', $listings->total()) }}
+        @if ($listings->total() > 0)
+            &middot; showing {{ $listings->firstItem() }} to {{ $listings->lastItem() }}
+        @endif
+    </p>
+
+    @if ($listings->isEmpty())
+        <p class="empty">No listings match your search. Try a different name or category.</p>
+    @else
+        <div class="grid">
+            @foreach ($listings as $listing)
+                <article class="card">
+                    <span class="badge">{{ $listing->category->name }}</span>
+                    <h2><a href="{{ route('listings.show', $listing) }}">{{ $listing->name }}</a></h2>
+                    <p>{{ $listing->short_description }}</p>
+                    @if ($listing->location)
+                        <div class="loc">{{ $listing->location }}</div>
+                    @endif
+                    <div class="rating">
+                        @if ($listing->reviews_count > 0)
+                            <span class="stars" aria-hidden="true">{{ str_repeat('★', (int) round($listing->reviews_avg_rating)) }}{{ str_repeat('☆', 5 - (int) round($listing->reviews_avg_rating)) }}</span>
+                            <strong>{{ number_format($listing->reviews_avg_rating, 1) }}</strong>
+                            <span class="muted">({{ $listing->reviews_count }} {{ \Illuminate\Support\Str::plural('review', $listing->reviews_count) }})</span>
+                        @else
+                            <span class="muted">No reviews yet</span>
+                        @endif
+                    </div>
+                </article>
+            @endforeach
+        </div>
+
+        @if ($listings->hasPages())
+            <nav class="pager" aria-label="Pagination">
+                @if ($listings->onFirstPage())
+                    <span class="disabled">&laquo; Previous</span>
+                @else
+                    <a href="{{ $listings->previousPageUrl() }}">&laquo; Previous</a>
+                @endif
+
+                <span class="muted">Page {{ $listings->currentPage() }} of {{ $listings->lastPage() }}</span>
+
+                @if ($listings->hasMorePages())
+                    <a href="{{ $listings->nextPageUrl() }}">Next &raquo;</a>
+                @else
+                    <span class="disabled">Next &raquo;</span>
+                @endif
+            </nav>
+        @endif
+    @endif
+@endsection

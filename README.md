@@ -1,10 +1,12 @@
 # Falcons Sports Club Directory
 
-A small Laravel + MySQL directory of club sections (teams, coaches, facilities).
-**All data is generated sample data** (no real people or places). Rows are flagged
-`is_sample_data = 1` in the `listings` table.
+A small Laravel + MySQL directory of club sections (teams, coaches, facilities) with
+reviews, ratings and a searchable, filterable dashboard.
+**All data is generated sample data** (no real people or places). Seeded rows are flagged
+`is_sample_data = 1`.
 
-This is Task 1 of 3: schema, seeder and the first listings page.
+- Task 1: schema, seeder and the first listings page
+- Task 2: reviews and ratings, search, category filter, sort by rating, pagination, review form
 
 ## Requirements
 
@@ -23,13 +25,15 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Create an empty database (phpMyAdmin or terminal):
+On Windows PowerShell, use `copy .env.example .env` instead of `cp .env.example .env`.
+
+Create an empty MySQL database (phpMyAdmin or terminal):
 
 ```sql
 CREATE DATABASE falcons_directory CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Edit `.env`:
+Edit `.env` (the default is sqlite, so these lines must be changed to MySQL):
 
 ```
 DB_CONNECTION=mysql
@@ -40,7 +44,7 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Then migrate, seed and run:
+Then create the tables, fill them with sample data and run the app:
 
 ```bash
 php artisan migrate --seed
@@ -49,36 +53,57 @@ php artisan serve
 
 Open http://127.0.0.1:8000 .
 
-To reset everything: `php artisan migrate:fresh --seed`
+- `migrate` only creates the empty tables.
+- `migrate --seed` also runs the seeders: 3 categories, 24 listings, 8 sample users and 60 reviews.
+- To reset everything: `php artisan migrate:fresh --seed`
+
+## Features
+
+- **Dashboard (`/`)**: search by name, filter by category, sort (name, rating high to low,
+  rating low to high), 9 results per page. The filters stay in the URL, so page links keep them.
+- **Listing page (`/listings/{slug}`)**: details, average rating, all reviews, and a review form.
+- **Review form**: name, email, rating (1 to 5), optional comment. One review per email per listing.
+
+## How the rating sort works
+
+The average rating and review count are calculated by the database in the same query as the
+listings, using `withAvg('reviews', 'rating')` and `withCount('reviews')`. They come back as
+`reviews_avg_rating` and `reviews_count`, and the sort uses `orderBy` on that value. There is no
+loop and no query per listing. Listings with no reviews always appear last when sorting by rating.
 
 ## What is in this repo (custom files)
 
 | File | Purpose |
 |------|---------|
 | `database/migrations/*_create_categories_table.php` | `categories` table (name, slug) |
-| `database/migrations/*_create_listings_table.php` | `listings` table with FK `category_id` -> `categories.id` |
+| `database/migrations/*_create_listings_table.php` | `listings` table, FK `category_id` -> `categories.id` |
+| `database/migrations/*_create_reviews_table.php` | `reviews` table, FKs to `listings` and `users`, rating, comment, unique (listing, user) |
 | `database/seeders/CategorySeeder.php` | Teams, Coaches, Facilities |
 | `database/seeders/ListingSeeder.php` | 24 generated sample listings |
-| `app/Models/Category.php`, `Listing.php` | Eloquent models and relations |
-| `app/Http/Controllers/ListingController.php` | Loads listings with their category |
-| `resources/views/listings/index.blade.php` | Styled, mobile-friendly listings page |
-| `routes/web.php` | `/` -> listings page |
+| `database/seeders/UserSeeder.php` | 8 sample users (`member1@example.test` ...) |
+| `database/seeders/ReviewSeeder.php` | 60 generated sample reviews (some listings have none on purpose) |
+| `app/Models/Category.php`, `Listing.php`, `Review.php` | Eloquent models and relations |
+| `app/Http/Controllers/ListingController.php` | Dashboard query and listing page |
+| `app/Http/Controllers/ReviewController.php` | Validates and saves a review |
+| `resources/views/layouts/app.blade.php` | Shared layout and CSS (mobile friendly) |
+| `resources/views/listings/index.blade.php` | Dashboard page |
+| `resources/views/listings/show.blade.php` | Listing page with reviews and form |
+| `routes/web.php` | The three routes |
 
 ## Schema
 
 **categories**: id, name (unique), slug (unique), timestamps
-**listings**: id, category_id (FK, cascade on delete), name, slug (unique), short_description, description, location, is_sample_data, timestamps
+**listings**: id, category_id (FK, cascade), name, slug (unique), short_description, description, location, is_sample_data, timestamps
+**reviews**: id, listing_id (FK, cascade), user_id (FK, cascade), rating (1 to 5), comment, is_sample_data, timestamps, unique (listing_id, user_id)
 
-## Task 1 checklist
+## Known limits
 
-- [x] Migrations create `categories` and `listings`
-- [x] Seeder creates 24 sample listings, flagged as sample data
-- [x] Listings page reads from the database and shows name, category, short description
-- [x] Page is styled and readable on a phone
-- [ ] Reviews, users, search and filters (Task 2)
-- [ ] Deployment, test checklist and handover (Task 3)
+- There is no login yet. A reviewer is identified by email, and the email is not verified.
+  A user row is created the first time an email is used.
+- The rating range (1 to 5) is enforced by form validation, not by a database constraint.
 
-## Notes
+## Checklist
 
-- The seeder uses `updateOrCreate` on `slug`, so running `db:seed` twice does not duplicate rows.
-- `Listing::with('category')` avoids one query per listing.
+- [x] Task 1: migrations, seeder (24 sample listings), listings page, README
+- [x] Task 2: reviews table, sample reviews, search, category filter, rating sort, pagination, review form
+- [ ] Task 3: deployment, test checklist and handover
