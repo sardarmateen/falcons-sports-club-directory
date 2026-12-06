@@ -71,8 +71,8 @@
             </div>
 
             <div class="field">
-                <label for="comment">Comment (optional)</label>
-                <textarea id="comment" name="comment" maxlength="500">{{ old('comment') }}</textarea>
+                <label for="comment">Comment</label>
+                <textarea id="comment" name="comment" required maxlength="500">{{ old('comment') }}</textarea>
                 @error('comment') <div class="error">{{ $message }}</div> @enderror
             </div>
 

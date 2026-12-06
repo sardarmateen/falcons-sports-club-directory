@@ -94,13 +94,32 @@ loop and no query per listing. Listings with no reviews always appear last when 
 
 **categories**: id, name (unique), slug (unique), timestamps
 **listings**: id, category_id (FK, cascade), name, slug (unique), short_description, description, location, is_sample_data, timestamps
-**reviews**: id, listing_id (FK, cascade), user_id (FK, cascade), rating (1 to 5), comment, is_sample_data, timestamps, unique (listing_id, user_id)
+**reviews**: id, listing_id (FK, cascade), user_id (FK, cascade), rating (1 to 5, CHECK constraint), comment (required, max 500), is_sample_data, timestamps, unique (listing_id, user_id)
+
+The rating rule is enforced twice: by form validation (`between:1,5`, friendly error on the form) and by a
+database CHECK constraint (`reviews_rating_between_1_and_5`), so it also holds for writes outside the form.
+The comment is required in both places (validation `required`, and the column is NOT NULL).
+The CHECK constraint needs MySQL 8.0.16+ or MariaDB 10.2+ (older MySQL accepts but ignores it).
+
+## Test checklist: review submission
+
+Run `php artisan migrate:fresh --seed`, then open any listing page.
+
+- [ ] Valid review (name, email, rating 1 to 5, comment): saved, success message shown, review appears in the list, average and count update.
+- [ ] No rating: error shown under the rating field, nothing saved.
+- [ ] Rating 0, 6 or text (change the value in the browser tools): "rating must be between 1 and 5" error, nothing saved.
+- [ ] Empty comment: error shown under the comment field, nothing saved.
+- [ ] Comment longer than 500 characters: error shown, nothing saved.
+- [ ] Invalid email (for example `abc`): error shown, nothing saved.
+- [ ] Same email twice on the same listing: "already reviewed" error, count does not change.
+- [ ] Same email on a different listing: accepted.
+- [ ] After an error, the typed name, email, rating and comment are still in the form.
+- [ ] Database check: in `php artisan tinker`, `App\Models\Review::create(['listing_id'=>1,'user_id'=>1,'rating'=>9,'comment'=>'x'])` fails with a constraint error (MySQL 8.0.16+).
 
 ## Known limits
 
 - There is no login yet. A reviewer is identified by email, and the email is not verified.
   A user row is created the first time an email is used.
-- The rating range (1 to 5) is enforced by form validation, not by a database constraint.
 
 ## Checklist
 

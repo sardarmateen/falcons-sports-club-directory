@@ -18,7 +18,7 @@ class ReviewController extends Controller
             'name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email', 'max:150'],
             'rating' => ['required', 'integer', 'between:1,5'],
-            'comment' => ['nullable', 'string', 'max:500'],
+            'comment' => ['required', 'string', 'max:500'],
         ]);
 
         // There is no login in this project yet, so a reviewer is identified by
@@ -45,7 +45,7 @@ class ReviewController extends Controller
             'listing_id' => $listing->id,
             'user_id' => $user->id,
             'rating' => $data['rating'],
-            'comment' => $data['comment'] ?? null,
+            'comment' => $data['comment'],
             'is_sample_data' => false,
         ]);
 
