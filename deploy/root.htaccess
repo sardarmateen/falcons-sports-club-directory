@@ -1,0 +1,14 @@
+# Upload this file to the web root of the free host (htdocs/) and rename it to ".htaccess".
+# On InfinityFree you cannot point the domain at Laravel's "public" folder,
+# so every request is sent into it from here.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^$ public/ [L]
+    RewriteRule (.*) public/$1 [L]
+</IfModule>
+
+# Never serve the environment file or Git data, even if someone guesses the path.
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+RedirectMatch 404 /\.git
