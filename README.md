@@ -159,7 +159,7 @@ Seeders use `updateOrCreate`, so running `db:seed` twice does not create duplica
 
 Run on the **live site** (https://falconsclub26.nfy.fyi) with the seeded data loaded.
 Items 1 to 24 were run on the live site on 9 Dec 2026 by Mateen Khaliq; item 25 can only run locally.
-A FAIL must be fixed or listed under known limits. **Result: 25 of 25 PASS.**
+Any failing item must be fixed or listed under known limits. **Result: 25 of 25 PASS, no failing items.**
 
 | # | What to do | Expected | Result | Notes |
 |---|------------|----------|--------|-------|
@@ -187,7 +187,7 @@ A FAIL must be fixed or listed under known limits. **Result: 25 of 25 PASS.**
 | 22 | Open the site at phone width (about 375 px) | One column, readable, no sideways scrolling | **PASS** | |
 | 23 | Open `/this-page-does-not-exist` | Plain 404 page, no stack trace or file paths (APP_DEBUG is false) | **PASS** | |
 | 24 | Read the top of the dashboard | "Sample data" notice is visible | **PASS** | |
-| 25 | **Local only:** in `php artisan tinker`, create a review with rating 9 | Fails with `Integrity constraint violation ... reviews_rating_between_1_and_5` (a free host has no tinker) | **PASS** | Run on the local machine, not on the live site |
+| 25 | **Local only:** in `php artisan tinker`, create a review with rating 9 | The database rejects the row with `Integrity constraint violation ... reviews_rating_between_1_and_5` (this is the correct behaviour; a free host has no tinker) | **PASS** | Run on the local machine, not on the live site |
 
 ---
 
